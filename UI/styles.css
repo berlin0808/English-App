@@ -1052,3 +1052,109 @@ textarea:focus {
 .btn-logout:hover {
     background: rgba(255, 255, 255, 0.3);
 }
+
+/* =====================================================
+   Quiz — Fill in the blank
+   ===================================================== */
+.fill-area {
+    margin: 1rem 0;
+}
+
+.fill-input {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.fill-input:focus {
+    outline: none;
+    border-color: #4f46e5;
+}
+
+/* Highlight the blank in the example sentence */
+.fill-blank {
+    color: #4f46e5;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* =====================================================
+   Appearance — Font size
+   ===================================================== */
+html[data-font="small"]  { font-size: 14px; }
+html[data-font="normal"] { font-size: 16px; }
+html[data-font="large"]  { font-size: 18px; }
+
+/* =====================================================
+   Appearance — Dark theme
+   ===================================================== */
+html[data-theme="dark"] body {
+    background: #1a1a1a;
+    color: #e5e7eb;
+}
+
+html[data-theme="dark"] .app {
+    background: #242424;
+}
+
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .word-item,
+html[data-theme="dark"] .question-card,
+html[data-theme="dark"] .settings-section {
+    background: #2f2f2f;
+    color: #e5e7eb;
+    border-color: #3d3d3d;
+}
+
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] .word-title,
+html[data-theme="dark"] .stat-number {
+    color: #f3f4f6;
+}
+
+html[data-theme="dark"] .word-meaning,
+html[data-theme="dark"] .stat-label,
+html[data-theme="dark"] label,
+html[data-theme="dark"] p {
+    color: #cbd5e1;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select,
+html[data-theme="dark"] .fill-input,
+html[data-theme="dark"] .search-bar input {
+    background: #1f1f1f;
+    color: #e5e7eb;
+    border-color: #3d3d3d;
+}
+
+html[data-theme="dark"] .nav-tabs {
+    background: #242424;
+    border-bottom-color: #3d3d3d;
+}
+
+html[data-theme="dark"] .tab-btn {
+    color: #9ca3af;
+}
+
+html[data-theme="dark"] .answer-option {
+    background: #2f2f2f;
+    border-color: #3d3d3d;
+    color: #e5e7eb;
+}
+
+html[data-theme="dark"] .empty-state {
+    color: #9ca3af;
+}
+
+html[data-theme="dark"] .word-meta,
+html[data-theme="dark"] small {
+    color: #9ca3af;
+}

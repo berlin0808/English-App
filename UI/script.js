@@ -588,7 +588,7 @@ class QuizGame {
         this.results = [];
     }
 
-    start(quizType, quizSize, category = '') {
+    start(quizType, quizSize, category = '', format = 'choice') {
         let allWords = store.getAll();
         if (category) {
             allWords = allWords.filter(w => w.category === category);
@@ -599,7 +599,22 @@ class QuizGame {
         }
 
         this.quizType = quizType;
+        this.format = format; // 'choice' | 'fill' | 'mixed'
         this.words = allWords.sort(() => Math.random() - 0.5).slice(0, quizSize);
+
+        // Assign a question format to each word
+        this.words = this.words.map((w, i) => {
+            let qType;
+            if (format === 'choice') qType = 'choice';
+            else if (format === 'fill') qType = 'fill';
+            else qType = (i % 2 === 0) ? 'choice' : 'fill'; // mixed: alternate ~50/50
+            return { ...w, _qType: qType };
+        });
+        // Shuffle again so mixed types aren't a strict pattern
+        if (format === 'mixed') {
+            this.words.sort(() => Math.random() - 0.5);
+        }
+
         this.currentIndex = 0;
         this.correct = 0;
         this.results = [];
@@ -608,6 +623,22 @@ class QuizGame {
 
     getCurrentQuestion() {
         return this.words[this.currentIndex];
+    }
+
+    // Format the example as a fill-in sentence with the target word blanked out.
+    // Returns null if there's no usable example containing the word.
+    getFillSentence(word) {
+        if (!word.example) return null;
+        const target = word.word.trim();
+        // Case-insensitive whole-word match of the target inside the example
+        const re = new RegExp(`\\b${target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+        if (!re.test(word.example)) return null;
+        return word.example.replace(re, '______');
+    }
+
+    // Flexible comparison: trim + lowercase
+    _normalize(s) {
+        return (s || '').trim().toLowerCase();
     }
 
     getOptions() {
@@ -637,8 +668,16 @@ class QuizGame {
 
     checkAnswer(answer) {
         const current = this.getCurrentQuestion();
-        const correct =
-            this.quizType === 'meaning' ? answer === current.meaning : answer === current.word;
+        let correct;
+
+        if (current._qType === 'fill') {
+            // Fill-in: user types the word — always check against the word (flexible)
+            correct = this._normalize(answer) === this._normalize(current.word);
+        } else if (this.quizType === 'meaning') {
+            correct = answer === current.meaning;
+        } else {
+            correct = answer === current.word;
+        }
 
         if (correct) {
             this.correct++;
@@ -701,11 +740,11 @@ function initQuiz() {
 
 function startQuiz() {
     const quizType = document.querySelector('input[name="quizType"]:checked').value;
-    const settings = store.getSettings();
-    const quizSize = parseInt(settings.quizSize);
+    const format = document.querySelector('input[name="quizFormat"]:checked')?.value || 'choice';
+    const quizSize = parseInt(document.getElementById('quizCount')?.value) || 10;
     const category = document.getElementById('quizCategory').value;
 
-    if (!quiz.start(quizType, quizSize, category)) return;
+    if (!quiz.start(quizType, quizSize, category, format)) return;
 
     document.getElementById('quizSetup').classList.add('hidden');
     document.getElementById('quizGame').classList.remove('hidden');
@@ -716,61 +755,111 @@ function startQuiz() {
 
 function displayQuestion() {
     const current = quiz.getCurrentQuestion();
-    const options = quiz.getOptions();
     const total = quiz.words.length;
     const current_num = quiz.currentIndex + 1;
 
     document.getElementById('questionNumber').textContent = `Question ${current_num} of ${total}`;
     document.getElementById('progressFill').style.width = `${(current_num / total) * 100}%`;
 
-    if (quiz.quizType === 'meaning') {
-        document.getElementById('questionText').textContent = `What does "${current.word}" mean?`;
+    const questionText = document.getElementById('questionText');
+    const answerOptions = document.getElementById('answerOptions');
+    const fillArea = document.getElementById('fillArea');
+    const fillInput = document.getElementById('fillInput');
+    const submitBtn = document.getElementById('submitAnswer');
+
+    if (current._qType === 'fill') {
+        // ---- Fill in the blank ----
+        answerOptions.classList.add('hidden');
+        answerOptions.innerHTML = '';
+        fillArea.classList.remove('hidden');
+
+        const sentence = quiz.getFillSentence(current);
+        if (sentence) {
+            // Phương án B: điền vào chỗ trống trong câu ví dụ
+            questionText.innerHTML = `Fill in the blank:<br><span style="font-weight:400;">"${escapeHtml(sentence).replace('______', '<span class="fill-blank">______</span>')}"</span><br><small style="color:#6b7280;">(meaning: ${escapeHtml(current.meaning)})</small>`;
+        } else {
+            // Phương án A: điền theo nghĩa
+            questionText.innerHTML = `Type the word that means:<br><span style="font-weight:400;">"${escapeHtml(current.meaning)}"</span>`;
+        }
+
+        fillInput.value = '';
+        fillInput.disabled = false;
+        // Enable submit only when there's text
+        fillInput.oninput = () => {
+            submitBtn.disabled = fillInput.value.trim().length === 0;
+        };
+        // Allow Enter to submit
+        fillInput.onkeypress = (e) => {
+            if (e.key === 'Enter' && !submitBtn.disabled) {
+                e.preventDefault();
+                submitAnswer();
+            }
+        };
+        setTimeout(() => fillInput.focus(), 50);
     } else {
-        document.getElementById('questionText').textContent = `Which word means: "${current.meaning}"?`;
+        // ---- Multiple choice ----
+        fillArea.classList.add('hidden');
+        answerOptions.classList.remove('hidden');
+
+        const options = quiz.getOptions();
+        if (quiz.quizType === 'meaning') {
+            questionText.textContent = `What does "${current.word}" mean?`;
+        } else {
+            questionText.textContent = `Which word means: "${current.meaning}"?`;
+        }
+
+        answerOptions.innerHTML = options.map((option, index) => `
+            <label class="answer-option">
+                <input type="radio" name="answer" value="${escapeHtml(option)}" data-index="${index}">
+                <span>${escapeHtml(option)}</span>
+            </label>
+        `).join('');
+
+        const radioButtons = answerOptions.querySelectorAll('input[type="radio"]');
+        radioButtons.forEach(radio => {
+            radio.addEventListener('change', () => {
+                submitBtn.disabled = false;
+            });
+        });
     }
 
-    const answerOptions = document.getElementById('answerOptions');
-    answerOptions.innerHTML = options.map((option, index) => `
-        <label class="answer-option">
-            <input type="radio" name="answer" value="${option}" data-index="${index}">
-            <span>${escapeHtml(option)}</span>
-        </label>
-    `).join('');
-
-    // Enable submit button when an option is selected
-    const radioButtons = answerOptions.querySelectorAll('input[type="radio"]');
-    const submitBtn = document.getElementById('submitAnswer');
-    radioButtons.forEach(radio => {
-        radio.addEventListener('change', () => {
-            submitBtn.disabled = false;
-        });
-    });
-
-    // Hide feedback
+    // Hide feedback + reset submit
     document.getElementById('feedback').classList.add('hidden');
-    document.getElementById('submitAnswer').disabled = true;
+    submitBtn.disabled = true;
 }
 
 function submitAnswer() {
-    const selected = document.querySelector('input[name="answer"]:checked');
-    if (!selected) return;
+    const current = quiz.getCurrentQuestion();
+    let answer;
 
-    const answer = selected.value;
+    if (current._qType === 'fill') {
+        answer = document.getElementById('fillInput').value.trim();
+        if (!answer) return;
+        document.getElementById('fillInput').disabled = true;
+    } else {
+        const selected = document.querySelector('input[name="answer"]:checked');
+        if (!selected) return;
+        answer = selected.value;
+    }
+
     const isCorrect = quiz.checkAnswer(answer);
 
     // Show feedback
     const feedback = document.getElementById('feedback');
     const feedbackText = document.getElementById('feedbackText');
-    const current = quiz.getCurrentQuestion();
 
     if (isCorrect) {
         feedback.classList.add('correct');
         feedback.classList.remove('incorrect');
-        feedbackText.innerHTML = `✓ Correct! "${current.word}" means "${escapeHtml(current.meaning)}"`;
+        feedbackText.innerHTML = `✓ Correct! "${escapeHtml(current.word)}" means "${escapeHtml(current.meaning)}"`;
     } else {
         feedback.classList.add('incorrect');
         feedback.classList.remove('correct');
-        feedbackText.innerHTML = `✗ Incorrect. "${current.word}" means "${escapeHtml(current.meaning)}", not "${escapeHtml(answer)}"`;
+        if (current._qType === 'fill') {
+            feedbackText.innerHTML = `✗ Incorrect. The answer is "${escapeHtml(current.word)}" — you wrote "${escapeHtml(answer)}"`;
+        } else {
+            feedbackText.innerHTML = `✗ Incorrect. "${escapeHtml(current.word)}" means "${escapeHtml(current.meaning)}", not "${escapeHtml(answer)}"`;
+        }
     }
 
     feedback.classList.remove('hidden');
@@ -1001,10 +1090,10 @@ async function promptForApiKey() {
 }
 
 async function getAIFeedback(sentence, word) {
-    // Get API key — default to sk-vietlong if none configured
-    let apiKey = getApiKey();
+    // Get API key from Settings (no hardcoded key — user must provide their own)
+    const apiKey = getApiKey();
     if (!apiKey) {
-        apiKey = 'sk-vietlong';
+        throw new Error('No API key set. Add your key in Settings → AI to enable AI feedback.');
     }
 
     const systemPrompt = `You are an expert English language tutor helping an intermediate (B1-B2) learner improve their writing. Your goal is to provide constructive, encouraging feedback that helps them write more naturally and accurately.
@@ -1280,6 +1369,24 @@ function updateProgressStats() {
 }
 
 // =====================================================
+// Appearance (theme + font size)
+// =====================================================
+function applyAppearance(settings) {
+    const root = document.documentElement;
+
+    // Font size
+    root.setAttribute('data-font', settings.fontSize || 'normal');
+
+    // Theme: light / dark / auto (follow system)
+    let theme = settings.theme || 'auto';
+    if (theme === 'auto') {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        theme = prefersDark ? 'dark' : 'light';
+    }
+    root.setAttribute('data-theme', theme);
+}
+
+// =====================================================
 // Settings
 // =====================================================
 function initSettings() {
@@ -1291,10 +1398,27 @@ function initSettings() {
 
     // Load current settings
     const settings = store.getSettings();
-    document.getElementById('quizSize').value = settings.quizSize;
     document.getElementById('aiEnabled').checked = settings.aiEnabled;
     document.getElementById('theme').value = settings.theme;
     document.getElementById('fontSize').value = settings.fontSize;
+
+    // Apply appearance now, and re-apply whenever changed
+    applyAppearance(settings);
+
+    document.getElementById('theme').addEventListener('change', (e) => {
+        settings.theme = e.target.value;
+        store.saveSettings(settings);
+        applyAppearance(settings);
+    });
+    document.getElementById('fontSize').addEventListener('change', (e) => {
+        settings.fontSize = e.target.value;
+        store.saveSettings(settings);
+        applyAppearance(settings);
+    });
+    document.getElementById('aiEnabled').addEventListener('change', (e) => {
+        settings.aiEnabled = e.target.checked;
+        store.saveSettings(settings);
+    });
 
     // Account section — show email + wire change password
     const accountEmailEl = document.getElementById('accountEmail');
@@ -1338,12 +1462,6 @@ function initSettings() {
     importFile.addEventListener('change', handleImport);
     resetBtn.addEventListener('click', resetProgress);
     clearBtn.addEventListener('click', clearAllData);
-
-    // Settings changes
-    document.getElementById('quizSize').addEventListener('change', (e) => {
-        settings.quizSize = parseInt(e.target.value);
-        store.saveSettings(settings);
-    });
 
     // Save API key to localStorage when changed
     const apiKeyInput = document.getElementById('apiKey');
@@ -1635,7 +1753,15 @@ async function startApp() {
 
     // Ensure device settings exist
     if (!store.getSettings()) {
-        store.saveSettings({ quizSize: 10, aiEnabled: true, theme: 'auto', fontSize: 'normal' });
+        store.saveSettings({ aiEnabled: true, theme: 'auto', fontSize: 'normal' });
+    }
+    // Apply saved appearance immediately (also affects the login screen)
+    applyAppearance(store.getSettings());
+    // React to OS theme changes when in "auto" mode
+    if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            applyAppearance(store.getSettings());
+        });
     }
 
     // Load this user's data from Supabase
@@ -1663,6 +1789,12 @@ async function startApp() {
 // Initialization
 // =====================================================
 document.addEventListener('DOMContentLoaded', async () => {
+    // Apply saved appearance right away (themes the login screen too)
+    if (!store.getSettings()) {
+        store.saveSettings({ aiEnabled: true, theme: 'auto', fontSize: 'normal' });
+    }
+    applyAppearance(store.getSettings());
+
     initAuthScreen();
 
     // Restore a saved session if present
