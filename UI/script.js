@@ -275,20 +275,10 @@ function initTabNavigation() {
 // =====================================================
 function populateCategoryDropdowns() {
     const categories = store.getCategories();
-    const selects = document.querySelectorAll('.category-select');
-    selects.forEach(select => {
-        const currentValue = select.value;
-        // Keep the first option (All / No Category)
-        const firstOption = select.querySelector('option:first-child');
-        select.innerHTML = '';
-        select.appendChild(firstOption);
-        categories.forEach(cat => {
-            const option = document.createElement('option');
-            option.value = cat;
-            option.textContent = cat;
-            if (cat === currentValue) option.selected = true;
-            select.appendChild(option);
-        });
+    // Fill all <datalist> elements used by the searchable category inputs
+    const datalists = document.querySelectorAll('datalist[id^="categoryList-"]');
+    datalists.forEach(dl => {
+        dl.innerHTML = categories.map(cat => `<option value="${escapeHtml(cat)}"></option>`).join('');
     });
 }
 
@@ -501,13 +491,13 @@ function editWord(id) {
                 </div>
                 <div>
                     <label style="display: block; font-weight: 600; margin-bottom: 0.25rem;">Category</label>
-                    <select id="editCategory" style="
+                    <input type="text" id="editCategory" list="categoryList-edit" placeholder="Type to search or leave empty..." autocomplete="off" value="${escapeHtml(word.category || '')}" style="
                         width: 100%; padding: 0.75rem; border: 2px solid #e5e7eb;
                         border-radius: 6px; font-size: 14px; box-sizing: border-box;
                     ">
-                        <option value="">-- No Category --</option>
-                        ${store.getCategories().map(c => `<option value="${escapeHtml(c)}" ${(word.category || '') === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-                    </select>
+                    <datalist id="categoryList-edit">
+                        ${store.getCategories().map(c => `<option value="${escapeHtml(c)}"></option>`).join('')}
+                    </datalist>
                 </div>
                 <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem;">
                     <button id="editCancelBtn" style="
@@ -532,7 +522,7 @@ function editWord(id) {
         const newMeaning = modal.querySelector('#editMeaning').value.trim();
         const newExample = modal.querySelector('#editExample').value.trim();
         const newSource = modal.querySelector('#editSource').value.trim();
-        const newCategory = modal.querySelector('#editCategory').value;
+        const newCategory = modal.querySelector('#editCategory').value.trim();
 
         if (!newWord || !newMeaning) {
             alert('Word and Meaning are required!');
@@ -1555,10 +1545,22 @@ function handleImport(e) {
 
             showNotification('Importing to cloud...', 'info');
             const uid = auth.getUserId();
+
+            // Auto-create any categories referenced by the imported words
+            const existingCats = new Set(store.getCategories());
+            const newCats = new Set();
+            for (const w of data.words) {
+                if (w.category && !existingCats.has(w.category)) newCats.add(w.category);
+            }
+            for (const cat of newCats) {
+                await sb.upsert('categories', { name: cat, user_id: uid });
+            }
+
             // Upsert each word into Supabase (attach owner)
+            let idCounter = 0;
             for (const w of data.words) {
                 await sb.upsert('words', {
-                    id: w.id || Date.now().toString() + Math.random().toString(36).slice(2),
+                    id: w.id || (Date.now().toString() + '-' + (idCounter++)),
                     word: w.word,
                     meaning: w.meaning,
                     example: w.example || '',
@@ -1578,7 +1580,9 @@ function handleImport(e) {
             await store.load();
             displayWords('');
             store.updateWordCount();
-            showNotification('Data imported successfully!', 'success');
+            populateCategoryDropdowns();
+            renderCategoryList();
+            showNotification(`Imported ${data.words.length} words successfully!`, 'success');
         } catch (err) {
             alert('Error importing file: ' + err.message);
         }

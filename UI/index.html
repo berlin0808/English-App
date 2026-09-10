@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quick Vocab Trainer</title>
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
     <!-- Auth screen (shown when logged out) -->
@@ -83,9 +83,8 @@
 
                         <div class="form-group">
                             <label for="category">Category (optional)</label>
-                            <select id="category" class="category-select">
-                                <option value="">-- No Category --</option>
-                            </select>
+                            <input type="text" id="category" class="category-input" list="categoryList-add" placeholder="Type to search or leave empty..." autocomplete="off">
+                            <datalist id="categoryList-add"></datalist>
                         </div>
                         
                         <div class="form-actions">
@@ -162,9 +161,8 @@
 
                         <div class="form-group" style="margin: 1rem 0;">
                             <label for="quizCategory">Category (optional)</label>
-                            <select id="quizCategory" class="category-select">
-                                <option value="">All Categories</option>
-                            </select>
+                            <input type="text" id="quizCategory" class="category-input" list="categoryList-quiz" placeholder="All categories — type to filter..." autocomplete="off">
+                            <datalist id="categoryList-quiz"></datalist>
                         </div>
                         <button id="startQuiz" class="btn btn-primary">🚀 Start Quiz</button>
                     </div>
@@ -218,9 +216,8 @@
                         <p>Practice using your vocabulary in sentences!</p>
                         <div class="form-group" style="margin: 1rem 0;">
                             <label for="writeCategory">Category (optional)</label>
-                            <select id="writeCategory" class="category-select">
-                                <option value="">All Categories</option>
-                            </select>
+                            <input type="text" id="writeCategory" class="category-input" list="categoryList-write" placeholder="All categories — type to filter..." autocomplete="off">
+                            <datalist id="categoryList-write"></datalist>
                         </div>
                         <button id="startWriting" class="btn btn-primary">✍️ Start Writing Practice</button>
                     </div>
@@ -492,6 +489,6 @@
     </div>
 
     <script src="supabase-config.js?v=3"></script>
-    <script src="script.js?v=12"></script>
+    <script src="script.js?v=13"></script>
 </body>
 </html>
