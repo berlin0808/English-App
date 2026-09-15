@@ -1181,3 +1181,154 @@ html[data-theme="dark"] .category-input {
     color: #e5e7eb;
     border-color: #3d3d3d;
 }
+
+/* =====================================================
+   Quiz — review mode (read-only past questions)
+   ===================================================== */
+.answer-option.review-correct {
+    border-color: #10b981;
+    background: #ecfdf5;
+    color: #065f46;
+    font-weight: 600;
+}
+
+.answer-option.review-wrong {
+    border-color: #ef4444;
+    background: #fef2f2;
+    color: #991b1b;
+    font-weight: 600;
+}
+
+/* =====================================================
+   Quiz — missed words review table
+   ===================================================== */
+.missed-review {
+    margin-top: 1.5rem;
+    text-align: left;
+}
+
+.missed-review h3 {
+    margin-bottom: 0.75rem;
+}
+
+.missed-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.missed-table th,
+.missed-table td {
+    text-align: left;
+    padding: 0.6rem 0.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    vertical-align: top;
+}
+
+.missed-table th {
+    color: #6b7280;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.missed-wrong {
+    color: #c13515;
+    text-decoration: line-through;
+}
+
+.missed-right {
+    color: #10b981;
+    font-weight: 600;
+}
+
+html[data-theme="dark"] .missed-table th,
+html[data-theme="dark"] .missed-table td {
+    border-bottom-color: #3d3d3d;
+}
+
+html[data-theme="dark"] .answer-option.review-correct {
+    background: #064e3b;
+    color: #d1fae5;
+}
+
+html[data-theme="dark"] .answer-option.review-wrong {
+    background: #7f1d1d;
+    color: #fee2e2;
+}
+
+/* =====================================================
+   Word List — collapsible items
+   ===================================================== */
+.word-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    user-select: none;
+}
+
+.word-summary-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.word-summary .word-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.word-summary .word-meaning {
+    color: #6b7280;
+    font-size: 0.9rem;
+    /* keep meaning on one line when collapsed */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* When expanded, allow meaning to wrap fully */
+.word-item.expanded .word-summary .word-meaning {
+    white-space: normal;
+    overflow: visible;
+}
+
+.word-toggle {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #f9fafb;
+    color: #4f46e5;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.word-item.expanded .word-toggle {
+    transform: rotate(90deg);
+}
+
+/* Details hidden by default, shown when expanded */
+.word-details {
+    display: none;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #f0f0f0;
+}
+
+.word-item.expanded .word-details {
+    display: block;
+}
+
+html[data-theme="dark"] .word-toggle {
+    background: #1f1f1f;
+    border-color: #3d3d3d;
+}
+
+html[data-theme="dark"] .word-details {
+    border-top-color: #3d3d3d;
+}

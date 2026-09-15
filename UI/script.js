@@ -321,11 +321,17 @@ function initAddWordForm() {
 function initWordList() {
     const searchInput = document.getElementById('searchInput');
     const wordList = document.getElementById('wordList');
+    const catFilter = document.getElementById('listCategoryFilter');
 
     searchInput.addEventListener('input', (e) => {
-        const query = e.target.value.toLowerCase();
-        displayWords(query);
+        displayWords(e.target.value.toLowerCase());
     });
+
+    if (catFilter) {
+        catFilter.addEventListener('input', () => {
+            displayWords(searchInput.value.toLowerCase());
+        });
+    }
 
     displayWords('');
 }
@@ -333,13 +339,17 @@ function initWordList() {
 function displayWords(query = '') {
     const words = store.getAll();
     const wordList = document.getElementById('wordList');
+    const categoryFilter = document.getElementById('listCategoryFilter')?.value?.trim() || '';
 
     let filtered = words;
     if (query) {
-        filtered = words.filter(w =>
+        filtered = filtered.filter(w =>
             w.word.toLowerCase().includes(query) ||
             w.meaning.toLowerCase().includes(query)
         );
+    }
+    if (categoryFilter) {
+        filtered = filtered.filter(w => w.category === categoryFilter);
     }
 
     if (filtered.length === 0) {
@@ -349,25 +359,34 @@ function displayWords(query = '') {
 
     wordList.innerHTML = filtered.map(word => `
         <div class="word-item" data-id="${word.id}">
-            <div class="word-header">
-                <div>
+            <div class="word-summary" onclick="toggleWordItem('${word.id}')">
+                <button type="button" class="word-toggle" aria-label="Expand">›</button>
+                <div class="word-summary-text">
                     <div class="word-title">${escapeHtml(word.word)}</div>
                     <div class="word-meaning">${escapeHtml(word.meaning)}</div>
+                </div>
+            </div>
+            <div class="word-details">
+                ${word.example ? `<div style="margin-top: 0.5rem; font-size: 0.9rem; color: #6b7280; font-style: italic;">"${escapeHtml(word.example)}"</div>` : ''}
+                <div class="word-meta">
+                    ${word.category ? `<span style="background: #eef2ff; color: #4f46e5; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">📁 ${escapeHtml(word.category)}</span>` : ''}
+                    ${word.source ? `<span>📍 ${escapeHtml(word.source)}</span>` : ''}
+                    <span>Added: ${new Date(word.createdAt).toLocaleDateString()}</span>
+                    <span>Mastery: ${getMasteryLabel(word.mastery)}</span>
                 </div>
                 <div class="word-actions">
                     <button type="button" class="btn btn-secondary btn-edit" data-id="${word.id}" onclick="editWord('${word.id}')">✏️ Edit</button>
                     <button type="button" class="btn btn-danger btn-delete" data-id="${word.id}" onclick="deleteWord('${word.id}')">🗑️ Delete</button>
                 </div>
             </div>
-            ${word.example ? `<div style="margin-top: 0.5rem; font-size: 0.9rem; color: #6b7280; font-style: italic;">"${escapeHtml(word.example)}"</div>` : ''}
-            <div class="word-meta">
-                ${word.category ? `<span style="background: #eef2ff; color: #4f46e5; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">📁 ${escapeHtml(word.category)}</span>` : ''}
-                ${word.source ? `<span>📍 ${escapeHtml(word.source)}</span>` : ''}
-                <span>Added: ${new Date(word.createdAt).toLocaleDateString()}</span>
-                <span>Mastery: ${getMasteryLabel(word.mastery)}</span>
-            </div>
         </div>
     `).join('');
+}
+
+// Expand / collapse a word item
+function toggleWordItem(id) {
+    const item = document.querySelector(`.word-item[data-id="${id}"]`);
+    if (item) item.classList.toggle('expanded');
 }
 
 function deleteWord(id) {
@@ -687,13 +706,23 @@ class QuizGame {
             });
         }
 
-        this.results.push({
+        // Record full result for review + read-only replay (indexed by question position)
+        this.results[this.currentIndex] = {
             word: current.word,
+            meaning: current.meaning,
             correct: correct,
             answer: answer,
-        });
+            correctAnswer: current.word,   // for fill/meaning-word the word is the answer; for meaning-choice we show the meaning below
+            qType: current._qType,
+            quizType: this.quizType,
+        };
 
         return correct;
+    }
+
+    // Has the question at a given index already been answered?
+    isAnswered(index) {
+        return !!this.results[index];
     }
 
     nextQuestion() {
@@ -726,7 +755,14 @@ function initQuiz() {
     submitAnswerBtn.addEventListener('click', submitAnswer);
     nextQuestionBtn.addEventListener('click', nextQuestion);
     retakeQuizBtn.addEventListener('click', startQuiz);
+
+    document.getElementById('prevQuestion').addEventListener('click', viewPreviousQuestion);
+    document.getElementById('backToCurrent').addEventListener('click', backToCurrentQuestion);
+    document.getElementById('reviewMissed').addEventListener('click', showMissedReview);
 }
+
+// Which question is currently being viewed (may differ from quiz.currentIndex when reviewing past questions)
+let viewingIndex = null;
 
 function startQuiz() {
     const quizType = document.querySelector('input[name="quizType"]:checked').value;
@@ -736,86 +772,143 @@ function startQuiz() {
 
     if (!quiz.start(quizType, quizSize, category, format)) return;
 
+    viewingIndex = null;
     document.getElementById('quizSetup').classList.add('hidden');
     document.getElementById('quizGame').classList.remove('hidden');
     document.getElementById('quizResults').classList.add('hidden');
+    document.getElementById('missedReview').classList.add('hidden');
 
     displayQuestion();
 }
 
-function displayQuestion() {
-    const current = quiz.getCurrentQuestion();
-    const total = quiz.words.length;
-    const current_num = quiz.currentIndex + 1;
+// Navigate to view a previously answered question (read-only)
+// Go back to view an earlier question (read-only)
+function viewPreviousQuestion() {
+    const cur = viewingIndex === null ? quiz.currentIndex : viewingIndex;
+    if (cur > 0) {
+        viewingIndex = cur - 1;
+        displayQuestion();
+    }
+}
 
-    document.getElementById('questionNumber').textContent = `Question ${current_num} of ${total}`;
-    document.getElementById('progressFill').style.width = `${(current_num / total) * 100}%`;
+// Jump straight back to the current (live) question from review mode
+function backToCurrentQuestion() {
+    viewingIndex = null;
+    displayQuestion();
+}
+
+function displayQuestion() {
+    // Determine which question we're showing: live current, or a past one being reviewed
+    const isReviewing = viewingIndex !== null;
+    const index = isReviewing ? viewingIndex : quiz.currentIndex;
+    const current = quiz.words[index];
+    const total = quiz.words.length;
+
+    document.getElementById('questionNumber').textContent = `Question ${index + 1} of ${total}${isReviewing ? ' (reviewing)' : ''}`;
+    document.getElementById('progressFill').style.width = `${((quiz.currentIndex + 1) / total) * 100}%`;
 
     const questionText = document.getElementById('questionText');
     const answerOptions = document.getElementById('answerOptions');
     const fillArea = document.getElementById('fillArea');
     const fillInput = document.getElementById('fillInput');
     const submitBtn = document.getElementById('submitAnswer');
+    const prevBtn = document.getElementById('prevQuestion');
+    const nextBtn = document.getElementById('nextQuestion');
+    const backBtn = document.getElementById('backToCurrent');
+
+    // Previous: visible only if there's an earlier question
+    prevBtn.style.visibility = index > 0 ? 'visible' : 'hidden';
+    // Back to current: only while reviewing a past question
+    backBtn.classList.toggle('hidden', !isReviewing);
+
+    // Next button state:
+    // - When reviewing a past question: always enabled (moves forward toward current)
+    // - When on the live current question: enabled only after the answer is submitted
+    const answeredCurrent = quiz.isAnswered(quiz.currentIndex);
+    nextBtn.disabled = isReviewing ? false : !answeredCurrent;
+    // Label Next as "Finish" on the last live question once answered
+    if (!isReviewing && quiz.currentIndex === total - 1) {
+        nextBtn.textContent = 'Finish →';
+    } else {
+        nextBtn.textContent = 'Next →';
+    }
+
+    const past = quiz.results[index]; // the recorded answer if this question was answered
 
     if (current._qType === 'fill') {
-        // ---- Fill in the blank ----
         answerOptions.classList.add('hidden');
         answerOptions.innerHTML = '';
         fillArea.classList.remove('hidden');
 
         const sentence = quiz.getFillSentence(current);
         if (sentence) {
-            // Phương án B: điền vào chỗ trống trong câu ví dụ
             questionText.innerHTML = `Fill in the blank:<br><span style="font-weight:400;">"${escapeHtml(sentence).replace('______', '<span class="fill-blank">______</span>')}"</span><br><small style="color:#6b7280;">(meaning: ${escapeHtml(current.meaning)})</small>`;
         } else {
-            // Phương án A: điền theo nghĩa
             questionText.innerHTML = `Type the word that means:<br><span style="font-weight:400;">"${escapeHtml(current.meaning)}"</span>`;
         }
 
-        fillInput.value = '';
-        fillInput.disabled = false;
-        // Enable submit only when there's text
-        fillInput.oninput = () => {
-            submitBtn.disabled = fillInput.value.trim().length === 0;
-        };
-        // Allow Enter to submit
-        fillInput.onkeypress = (e) => {
-            if (e.key === 'Enter' && !submitBtn.disabled) {
-                e.preventDefault();
-                submitAnswer();
-            }
-        };
-        setTimeout(() => fillInput.focus(), 50);
+        if (isReviewing && past) {
+            // Read-only: show what was typed + correct answer
+            fillInput.value = past.answer;
+            fillInput.disabled = true;
+            fillInput.oninput = null;
+            fillInput.onkeypress = null;
+        } else {
+            fillInput.value = '';
+            fillInput.disabled = false;
+            fillInput.oninput = () => { submitBtn.disabled = fillInput.value.trim().length === 0; };
+            fillInput.onkeypress = (e) => {
+                if (e.key === 'Enter' && !submitBtn.disabled) { e.preventDefault(); submitAnswer(); }
+            };
+            setTimeout(() => fillInput.focus(), 50);
+        }
     } else {
-        // ---- Multiple choice ----
         fillArea.classList.add('hidden');
         answerOptions.classList.remove('hidden');
 
-        const options = quiz.getOptions();
         if (quiz.quizType === 'meaning') {
             questionText.textContent = `What does "${current.word}" mean?`;
         } else {
             questionText.textContent = `Which word means: "${current.meaning}"?`;
         }
 
-        answerOptions.innerHTML = options.map((option, index) => `
-            <label class="answer-option">
-                <input type="radio" name="answer" value="${escapeHtml(option)}" data-index="${index}">
-                <span>${escapeHtml(option)}</span>
-            </label>
-        `).join('');
-
-        const radioButtons = answerOptions.querySelectorAll('input[type="radio"]');
-        radioButtons.forEach(radio => {
-            radio.addEventListener('change', () => {
-                submitBtn.disabled = false;
+        // Options: when reviewing, reuse stored options if any; otherwise generate.
+        // For simplicity, when reviewing we show the chosen answer + correct answer as static rows.
+        if (isReviewing && past) {
+            const correctVal = quiz.quizType === 'meaning' ? current.meaning : current.word;
+            const rows = [];
+            rows.push({ text: past.answer, state: past.correct ? 'correct' : 'wrong' });
+            if (!past.correct) rows.push({ text: correctVal, state: 'correct' });
+            answerOptions.innerHTML = rows.map(r => `
+                <label class="answer-option ${r.state === 'correct' ? 'review-correct' : 'review-wrong'}">
+                    <span>${r.state === 'correct' ? '✓' : '✗'} ${escapeHtml(r.text)}</span>
+                </label>
+            `).join('');
+        } else {
+            const options = quiz.getOptions();
+            answerOptions.innerHTML = options.map((option, i) => `
+                <label class="answer-option">
+                    <input type="radio" name="answer" value="${escapeHtml(option)}" data-index="${i}">
+                    <span>${escapeHtml(option)}</span>
+                </label>
+            `).join('');
+            answerOptions.querySelectorAll('input[type="radio"]').forEach(radio => {
+                radio.addEventListener('change', () => { submitBtn.disabled = false; });
             });
-        });
+        }
     }
 
-    // Hide feedback + reset submit
-    document.getElementById('feedback').classList.add('hidden');
-    submitBtn.disabled = true;
+    // Feedback + submit button visibility
+    const feedback = document.getElementById('feedback');
+    if (isReviewing) {
+        // Read-only mode: hide submit + feedback box
+        submitBtn.classList.add('hidden');
+        feedback.classList.add('hidden');
+    } else {
+        submitBtn.classList.remove('hidden');
+        feedback.classList.add('hidden');
+        submitBtn.disabled = true;
+    }
 }
 
 function submitAnswer() {
@@ -854,9 +947,33 @@ function submitAnswer() {
 
     feedback.classList.remove('hidden');
     document.getElementById('submitAnswer').disabled = true;
+
+    // Now that this question is answered, enable Next (and lock the answer)
+    const nextBtn = document.getElementById('nextQuestion');
+    nextBtn.disabled = false;
+    if (quiz.currentIndex === quiz.words.length - 1) {
+        nextBtn.textContent = 'Finish →';
+    }
+    // Lock the multiple-choice options so they can't be changed after submitting
+    document.querySelectorAll('#answerOptions input[type="radio"]').forEach(r => { r.disabled = true; });
 }
 
 function nextQuestion() {
+    if (viewingIndex !== null) {
+        // We're reviewing a past question — move forward
+        const next = viewingIndex + 1;
+        if (next < quiz.currentIndex) {
+            // Still an earlier answered question — keep reviewing
+            viewingIndex = next;
+        } else {
+            // Reached the live current question — exit review mode
+            viewingIndex = null;
+        }
+        displayQuestion();
+        return;
+    }
+
+    // Live mode: advance to the next unanswered question (or finish)
     if (quiz.nextQuestion()) {
         displayQuestion();
     } else {
@@ -867,6 +984,7 @@ function nextQuestion() {
 function showResults() {
     document.getElementById('quizGame').classList.add('hidden');
     document.getElementById('quizResults').classList.remove('hidden');
+    document.getElementById('missedReview').classList.add('hidden');
 
     const score = quiz.getScore();
     const percentage = quiz.getPercentage();
@@ -920,6 +1038,48 @@ function showResults() {
     // Log activity
     store.logActivity('quizzesTaken', 1);
     store.logActivity('wordsQuizzed', quiz.words.length);
+}
+
+// Show a table of the words answered incorrectly
+function showMissedReview() {
+    const container = document.getElementById('missedReview');
+    const list = document.getElementById('missedList');
+
+    // Collect wrong answers from results
+    const missed = quiz.results.filter(r => r && !r.correct);
+
+    if (missed.length === 0) {
+        list.innerHTML = '<p style="color:#10b981; margin:0.5rem 0;">🎉 No mistakes — you got everything right!</p>';
+        container.classList.remove('hidden');
+        return;
+    }
+
+    list.innerHTML = `
+        <table class="missed-table">
+            <thead>
+                <tr>
+                    <th>Word</th>
+                    <th>Meaning</th>
+                    <th>Your answer</th>
+                    <th>Correct answer</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${missed.map(r => {
+                    const correctVal = r.quizType === 'meaning' && r.qType !== 'fill' ? r.meaning : r.word;
+                    return `
+                        <tr>
+                            <td>${escapeHtml(r.word)}</td>
+                            <td>${escapeHtml(r.meaning)}</td>
+                            <td class="missed-wrong">${escapeHtml(r.answer || '(blank)')}</td>
+                            <td class="missed-right">${escapeHtml(correctVal)}</td>
+                        </tr>
+                    `;
+                }).join('')}
+            </tbody>
+        </table>
+    `;
+    container.classList.remove('hidden');
 }
 
 // =====================================================

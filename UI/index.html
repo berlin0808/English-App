@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quick Vocab Trainer</title>
-    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
     <!-- Auth screen (shown when logged out) -->
@@ -104,6 +104,10 @@
                             <input type="text" id="searchInput" placeholder="🔍 Search words...">
                         </div>
                     </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <input type="text" id="listCategoryFilter" class="category-input" list="categoryList-listfilter" placeholder="📁 Filter by category (leave empty for all)..." autocomplete="off">
+                        <datalist id="categoryList-listfilter"></datalist>
+                    </div>
                     
                     <div id="wordList" class="word-list">
                         <div class="empty-state">
@@ -175,6 +179,12 @@
                             </div>
                         </div>
 
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+                            <button id="prevQuestion" class="btn btn-secondary" style="visibility:hidden;">← Previous</button>
+                            <button id="backToCurrent" class="btn btn-primary hidden">Back to current →</button>
+                            <button id="nextQuestion" class="btn btn-secondary" disabled>Next →</button>
+                        </div>
+
                         <div class="question-card">
                             <h3 id="questionText">What does "sophisticated" mean?</h3>
                             <div id="answerOptions" class="answer-options">
@@ -189,7 +199,6 @@
                         <div id="feedback" class="feedback hidden">
                             <div class="feedback-content">
                                 <p id="feedbackText"></p>
-                                <button id="nextQuestion" class="btn btn-secondary">Next Question</button>
                             </div>
                         </div>
                     </div>
@@ -204,6 +213,11 @@
                         </div>
                         <button id="retakeQuiz" class="btn btn-primary">Take Another Quiz</button>
                         <button id="reviewMissed" class="btn btn-secondary">Review Missed Words</button>
+
+                        <div id="missedReview" class="missed-review hidden">
+                            <h3>Missed Words</h3>
+                            <div id="missedList"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -489,6 +503,6 @@
     </div>
 
     <script src="supabase-config.js?v=3"></script>
-    <script src="script.js?v=13"></script>
+    <script src="script.js?v=18"></script>
 </body>
 </html>
