@@ -113,17 +113,22 @@ body {
 }
 
 .form-group input,
-.form-group textarea {
+.form-group textarea,
+.form-group select {
     width: 100%;
     padding: 0.75rem;
     border: 2px solid #e5e7eb;
     border-radius: 8px;
     font-size: 1rem;
+    background: #ffffff;
+    color: #1f2937;
+    box-sizing: border-box;
     transition: border-color 0.2s ease;
 }
 
 .form-group input:focus,
-.form-group textarea:focus {
+.form-group textarea:focus,
+.form-group select:focus {
     outline: none;
     border-color: #4f46e5;
     box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
@@ -1331,4 +1336,143 @@ html[data-theme="dark"] .word-toggle {
 
 html[data-theme="dark"] .word-details {
     border-top-color: #3d3d3d;
+}
+
+/* =====================================================
+   Quiz setup — unified config layout
+   ===================================================== */
+.quiz-config {
+    text-align: left;
+    max-width: 480px;
+    margin: 1.5rem auto;
+}
+
+.quiz-config .form-group {
+    margin-bottom: 1.25rem;
+}
+
+/* Selectable option pills (radio groups) */
+.option-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.option-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    background: #ffffff;
+    flex: 1 1 auto;
+    justify-content: center;
+}
+
+.option-pill:hover {
+    border-color: #4f46e5;
+}
+
+.option-pill input[type="radio"] {
+    accent-color: #4f46e5;
+    margin: 0;
+}
+
+/* Highlight the selected pill */
+.option-pill:has(input[type="radio"]:checked) {
+    border-color: #4f46e5;
+    background: #f0f9ff;
+    font-weight: 600;
+}
+
+/* Dark theme */
+html[data-theme="dark"] .option-pill {
+    background: #2f2f2f;
+    border-color: #3d3d3d;
+    color: #e5e7eb;
+}
+
+html[data-theme="dark"] .option-pill:has(input[type="radio"]:checked) {
+    background: #1e3a5f;
+    border-color: #4f46e5;
+}
+
+html[data-theme="dark"] .form-group select,
+html[data-theme="dark"] .quiz-config .category-input {
+    background: #1f1f1f;
+    color: #e5e7eb;
+    border-color: #3d3d3d;
+}
+
+/* =====================================================
+   Quiz Type — toggle switch
+   ===================================================== */
+.quiz-type-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.quiz-type-toggle .toggle-label {
+    font-size: 0.9rem;
+    color: #9ca3af;
+    transition: color 0.2s ease;
+}
+
+.quiz-type-toggle .toggle-label.active {
+    color: #4f46e5;
+    font-weight: 600;
+}
+
+/* The switch */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 26px;
+    flex-shrink: 0;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.switch .slider {
+    position: absolute;
+    inset: 0;
+    background: #4f46e5;
+    border-radius: 9999px;
+    transition: background 0.2s ease;
+    cursor: pointer;
+}
+
+.switch .slider::before {
+    content: "";
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    top: 3px;
+    background: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+}
+
+.switch input:checked + .slider::before {
+    transform: translateX(22px);
+}
+
+html[data-theme="dark"] .quiz-type-toggle .toggle-label {
+    color: #6b7280;
+}
+
+html[data-theme="dark"] .quiz-type-toggle .toggle-label.active {
+    color: #a5b4fc;
 }

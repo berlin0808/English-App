@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quick Vocab Trainer</title>
-    <link rel="stylesheet" href="styles.css?v=5">
+    <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
     <!-- Auth screen (shown when logged out) -->
@@ -124,51 +124,57 @@
                         <h2>Practice Quiz</h2>
                         <p>Test your vocabulary knowledge with a quick quiz!</p>
 
-                        <div class="quiz-options">
-                            <label>
-                                <input type="radio" name="quizType" value="meaning" checked>
-                                Word → Meaning
-                            </label>
-                            <label>
-                                <input type="radio" name="quizType" value="word">
-                                Meaning → Word
-                            </label>
-                        </div>
+                        <div class="quiz-config">
+                            <div class="form-group">
+                                <label>Quiz Type</label>
+                                <div class="option-pills">
+                                    <label class="option-pill">
+                                        <input type="radio" name="quizType" value="meaning" checked>
+                                        <span>Word → Meaning</span>
+                                    </label>
+                                    <label class="option-pill">
+                                        <input type="radio" name="quizType" value="word">
+                                        <span>Meaning → Word</span>
+                                    </label>
+                                </div>
+                            </div>
 
-                        <div class="form-group" style="margin: 1rem 0;">
-                            <label>Question Format</label>
-                            <div class="quiz-options">
-                                <label>
-                                    <input type="radio" name="quizFormat" value="choice" checked>
-                                    Multiple Choice
-                                </label>
-                                <label>
-                                    <input type="radio" name="quizFormat" value="fill">
-                                    Fill in the blank
-                                </label>
-                                <label>
-                                    <input type="radio" name="quizFormat" value="mixed">
-                                    Mixed (50/50)
-                                </label>
+                            <div class="form-group">
+                                <label>Question Format</label>
+                                <div class="option-pills">
+                                    <label class="option-pill">
+                                        <input type="radio" name="quizFormat" value="choice" checked>
+                                        <span>Multiple Choice</span>
+                                    </label>
+                                    <label class="option-pill">
+                                        <input type="radio" name="quizFormat" value="fill">
+                                        <span>Fill in the blank</span>
+                                    </label>
+                                    <label class="option-pill">
+                                        <input type="radio" name="quizFormat" value="mixed">
+                                        <span>Mixed (50/50)</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="quizCount">Number of Questions</label>
+                                <select id="quizCount">
+                                    <option value="10" selected>10 questions</option>
+                                    <option value="20">20 questions</option>
+                                    <option value="30">30 questions</option>
+                                    <option value="50">50 questions</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="quizCategory">Category (optional)</label>
+                                <input type="text" id="quizCategory" class="category-input" list="categoryList-quiz" placeholder="All categories — type to filter..." autocomplete="off">
+                                <datalist id="categoryList-quiz"></datalist>
                             </div>
                         </div>
 
-                        <div class="form-group" style="margin: 1rem 0;">
-                            <label for="quizCount">Number of Questions</label>
-                            <select id="quizCount">
-                                <option value="10" selected>10 questions</option>
-                                <option value="20">20 questions</option>
-                                <option value="30">30 questions</option>
-                                <option value="50">50 questions</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group" style="margin: 1rem 0;">
-                            <label for="quizCategory">Category (optional)</label>
-                            <input type="text" id="quizCategory" class="category-input" list="categoryList-quiz" placeholder="All categories — type to filter..." autocomplete="off">
-                            <datalist id="categoryList-quiz"></datalist>
-                        </div>
-                        <button id="startQuiz" class="btn btn-primary">🚀 Start Quiz</button>
+                        <button id="startQuiz" class="btn btn-primary" style="width:100%;">🚀 Start Quiz</button>
                     </div>
 
                     <div id="quizGame" class="quiz-game hidden">
@@ -503,6 +509,6 @@
     </div>
 
     <script src="supabase-config.js?v=3"></script>
-    <script src="script.js?v=18"></script>
+    <script src="script.js?v=20"></script>
 </body>
 </html>
