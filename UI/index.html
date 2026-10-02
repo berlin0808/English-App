@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quick Vocab Trainer</title>
-    <link rel="stylesheet" href="styles.css?v=7">
+    <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
     <!-- Auth screen (shown when logged out) -->
@@ -178,8 +178,11 @@
                     </div>
 
                     <div id="quizGame" class="quiz-game hidden">
-                        <div class="quiz-progress">
+                        <div class="quiz-topbar">
                             <span id="questionNumber">Question 1 of 10</span>
+                            <button id="exitQuiz" class="btn-exit-quiz" title="Exit quiz">✕ Exit</button>
+                        </div>
+                        <div class="quiz-progress">
                             <div class="progress-bar">
                                 <div id="progressFill" class="progress-fill"></div>
                             </div>
@@ -509,6 +512,6 @@
     </div>
 
     <script src="supabase-config.js?v=3"></script>
-    <script src="script.js?v=20"></script>
+    <script src="script.js?v=21"></script>
 </body>
 </html>

@@ -754,11 +754,32 @@ function initQuiz() {
     startQuizBtn.addEventListener('click', startQuiz);
     submitAnswerBtn.addEventListener('click', submitAnswer);
     nextQuestionBtn.addEventListener('click', nextQuestion);
-    retakeQuizBtn.addEventListener('click', startQuiz);
+    // "Take Another Quiz" → go back to setup so the user can pick category/format again
+    retakeQuizBtn.addEventListener('click', showQuizSetup);
 
     document.getElementById('prevQuestion').addEventListener('click', viewPreviousQuestion);
     document.getElementById('backToCurrent').addEventListener('click', backToCurrentQuestion);
     document.getElementById('reviewMissed').addEventListener('click', showMissedReview);
+    document.getElementById('exitQuiz').addEventListener('click', exitQuiz);
+}
+
+// Show the quiz setup screen (and hide game/results)
+function showQuizSetup() {
+    document.getElementById('quizSetup').classList.remove('hidden');
+    document.getElementById('quizGame').classList.add('hidden');
+    document.getElementById('quizResults').classList.add('hidden');
+    document.getElementById('missedReview').classList.add('hidden');
+    viewingIndex = null;
+}
+
+// Exit the quiz mid-way (with confirmation) and return to setup
+function exitQuiz() {
+    const answered = quiz.results.filter(r => r).length;
+    // Only confirm if the user has made progress
+    if (answered > 0 && !confirm('Exit this quiz? Your progress in this quiz will be lost.')) {
+        return;
+    }
+    showQuizSetup();
 }
 
 // Which question is currently being viewed (may differ from quiz.currentIndex when reviewing past questions)

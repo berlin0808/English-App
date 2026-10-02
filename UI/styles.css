@@ -1476,3 +1476,43 @@ html[data-theme="dark"] .quiz-type-toggle .toggle-label {
 html[data-theme="dark"] .quiz-type-toggle .toggle-label.active {
     color: #a5b4fc;
 }
+
+/* =====================================================
+   Quiz — top bar with exit button
+   ===================================================== */
+.quiz-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.quiz-topbar #questionNumber {
+    font-weight: 600;
+    color: #374151;
+}
+
+.btn-exit-quiz {
+    background: transparent;
+    border: 1px solid #e5e7eb;
+    color: #6b7280;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-exit-quiz:hover {
+    border-color: #c13515;
+    color: #c13515;
+}
+
+html[data-theme="dark"] .quiz-topbar #questionNumber {
+    color: #cbd5e1;
+}
+
+html[data-theme="dark"] .btn-exit-quiz {
+    border-color: #3d3d3d;
+    color: #9ca3af;
+}
