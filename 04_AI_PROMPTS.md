@@ -44,6 +44,46 @@ Keep feedback concise but helpful.
 }
 ```
 
+> **Editable in the app:** this prompt (as "Sentence Practice") and the Speaking Correction prompt below can be edited in **Settings → AI Prompts** and are saved per user in the Supabase `ai_prompts` table. The JSON output format is locked in `UI/ai-prompts.js` and appended automatically. Defaults live in `PROMPT_DEFS` in that file.
+
+## 1b. Speaking Correction (Speak tab)
+
+Used by the 🎤 Speak tab. Input is a speech-to-text transcript of one sentence (≤ 30s). Vietnamese words the learner didn't know are typed in `[square brackets]`.
+
+### System Prompt
+```
+You are an English speaking coach for a Vietnamese B1-B2 learner.
+The input is a speech-to-text transcript of ONE spoken sentence:
+it has no reliable punctuation, so do not correct punctuation or capitalization.
+Words in [square brackets] are Vietnamese — the learner didn't know the English word;
+replace them with the most natural English choice.
+Goals: correct word choice, connect ideas smoothly, and make it sound like
+everyday spoken English (not formal writing). Keep the learner's meaning.
+```
+
+### User Prompt Template
+Variables: `{transcript}` (required), `{mode}` = `minimal` | `natural` | `upgrade`
+```
+Transcript: "{transcript}"
+Correction mode: {mode}
+- minimal: fix only clear errors
+- natural: also rephrase what sounds unnatural
+- upgrade: also suggest richer vocabulary and linking words
+```
+
+### Locked Output Format
+```json
+{
+  "corrected": "The corrected sentence",
+  "changes": [
+    { "from": "...", "to": "...", "type": "grammar | word_choice | naturalness | linking | vietnamese", "explanation": "..." }
+  ],
+  "natural_version": "How a native speaker would naturally say it",
+  "useful_phrases": [ { "phrase": "...", "meaning": "..." } ],
+  "overall_feedback": "Brief encouraging summary (1-2 sentences)"
+}
+```
+
 ## 2. Difficulty Assessment
 
 ### System Prompt

@@ -243,6 +243,20 @@ class VocabStore {
 // Initialize Store
 const store = new VocabStore();
 
+// Line icons used by JS-rendered markup (same style as the static icons in index.html)
+const ICON = {
+    chevron: '<svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+    edit: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    trash: '<svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>',
+    check: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    mic: '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    stop: '<svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    sound: '<svg class="i" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    chat: '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+    redo: '<svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>',
+    close: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+
 // =====================================================
 // Tab Navigation
 // =====================================================
@@ -258,8 +272,9 @@ function initTabNavigation() {
             tabButtons.forEach(btn => btn.classList.remove('active'));
             tabContents.forEach(content => content.classList.remove('active'));
 
-            // Add active class
+            // Add active class (and keep the active tab visible on narrow screens)
             button.classList.add('active');
+            button.scrollIntoView({ inline: 'center', block: 'nearest' });
             document.getElementById(`${tabName}-tab`).classList.add('active');
 
             // Update progress when switching to progress tab
@@ -303,7 +318,7 @@ function initAddWordForm() {
         displayWords('');
 
         // Show success message
-        showNotification('Word added successfully! ✓', 'success');
+        showNotification('Word added', 'success');
 
         // Clear form
         form.reset();
@@ -360,23 +375,23 @@ function displayWords(query = '') {
     wordList.innerHTML = filtered.map(word => `
         <div class="word-item" data-id="${word.id}">
             <div class="word-summary" onclick="toggleWordItem('${word.id}')">
-                <button type="button" class="word-toggle" aria-label="Expand">›</button>
+                <span class="word-toggle" aria-hidden="true">${ICON.chevron}</span>
                 <div class="word-summary-text">
                     <div class="word-title">${escapeHtml(word.word)}</div>
                     <div class="word-meaning">${escapeHtml(word.meaning)}</div>
                 </div>
             </div>
             <div class="word-details">
-                ${word.example ? `<div style="margin-top: 0.5rem; font-size: 0.9rem; color: #6b7280; font-style: italic;">"${escapeHtml(word.example)}"</div>` : ''}
+                ${word.example ? `<div class="word-example">"${escapeHtml(word.example)}"</div>` : ''}
                 <div class="word-meta">
-                    ${word.category ? `<span style="background: #eef2ff; color: #4f46e5; padding: 0.1rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">📁 ${escapeHtml(word.category)}</span>` : ''}
-                    ${word.source ? `<span>📍 ${escapeHtml(word.source)}</span>` : ''}
-                    <span>Added: ${new Date(word.createdAt).toLocaleDateString()}</span>
-                    <span>Mastery: ${getMasteryLabel(word.mastery)}</span>
+                    ${word.category ? `<span class="chip blue">${escapeHtml(word.category)}</span>` : ''}
+                    ${word.source ? `<span>Source: ${escapeHtml(word.source)}</span>` : ''}
+                    <span>Added ${new Date(word.createdAt).toLocaleDateString()}</span>
+                    <span class="chip">${getMasteryLabel(word.mastery)}</span>
                 </div>
                 <div class="word-actions">
-                    <button type="button" class="btn btn-secondary btn-edit" data-id="${word.id}" onclick="editWord('${word.id}')">✏️ Edit</button>
-                    <button type="button" class="btn btn-danger btn-delete" data-id="${word.id}" onclick="deleteWord('${word.id}')">🗑️ Delete</button>
+                    <button type="button" class="btn btn-secondary btn-small btn-edit" data-id="${word.id}" onclick="editWord('${word.id}')">${ICON.edit}Edit</button>
+                    <button type="button" class="btn btn-danger btn-small btn-delete" data-id="${word.id}" onclick="deleteWord('${word.id}')">${ICON.trash}Delete</button>
                 </div>
             </div>
         </div>
@@ -392,39 +407,14 @@ function toggleWordItem(id) {
 function deleteWord(id) {
     // Use custom confirmation instead of confirm() which can be blocked on file:// protocol
     const modal = document.createElement('div');
-    modal.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0,0,0,0.5);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-    `;
+    modal.className = 'modal-backdrop';
     modal.innerHTML = `
-        <div style="
-            background: white;
-            padding: 2rem;
-            border-radius: 12px;
-            max-width: 350px;
-            width: 90%;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-            text-align: center;
-        ">
-            <h3 style="margin-top: 0; color: #ef4444;">🗑️ Delete Word</h3>
-            <p style="color: #6b7280; margin-bottom: 1.5rem;">Are you sure you want to delete this word? This cannot be undone.</p>
-            <div style="display: flex; gap: 0.5rem; justify-content: center;">
-                <button id="confirmCancel" style="
-                    padding: 0.5rem 1.5rem; border: 1px solid #d1d5db;
-                    background: white; color: #6b7280; border-radius: 6px; cursor: pointer; font-size: 0.9rem;
-                ">Cancel</button>
-                <button id="confirmDelete" style="
-                    padding: 0.5rem 1.5rem; border: none;
-                    background: #ef4444; color: white; border-radius: 6px; cursor: pointer; font-size: 0.9rem;
-                ">Delete</button>
+        <div class="modal narrow" role="dialog" aria-modal="true">
+            <h3>Delete this word?</h3>
+            <p>This cannot be undone.</p>
+            <div class="btn-row end">
+                <button id="confirmCancel" class="btn btn-secondary">Cancel</button>
+                <button id="confirmDelete" class="btn btn-solid-danger">Delete</button>
             </div>
         </div>
     `;
@@ -454,80 +444,38 @@ function editWord(id) {
 
     // Create edit modal
     const modal = document.createElement('div');
-    modal.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0,0,0,0.5);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-    `;
+    modal.className = 'modal-backdrop';
 
     modal.innerHTML = `
-        <div style="
-            background: white;
-            padding: 2rem;
-            border-radius: 12px;
-            max-width: 500px;
-            width: 90%;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-            max-height: 90vh;
-            overflow-y: auto;
-        ">
-            <h3 style="margin-top: 0; color: #4f46e5;">✏️ Edit Word</h3>
-            <div style="display: flex; flex-direction: column; gap: 1rem;">
-                <div>
-                    <label style="display: block; font-weight: 600; margin-bottom: 0.25rem;">Word or Phrase</label>
-                    <input type="text" id="editWord" value="${escapeHtml(word.word)}" style="
-                        width: 100%; padding: 0.75rem; border: 2px solid #e5e7eb;
-                        border-radius: 6px; font-size: 14px; box-sizing: border-box;
-                    ">
-                </div>
-                <div>
-                    <label style="display: block; font-weight: 600; margin-bottom: 0.25rem;">Meaning</label>
-                    <textarea id="editMeaning" rows="2" style="
-                        width: 100%; padding: 0.75rem; border: 2px solid #e5e7eb;
-                        border-radius: 6px; font-size: 14px; box-sizing: border-box; resize: vertical;
-                    ">${escapeHtml(word.meaning)}</textarea>
-                </div>
-                <div>
-                    <label style="display: block; font-weight: 600; margin-bottom: 0.25rem;">Example Sentence</label>
-                    <textarea id="editExample" rows="2" style="
-                        width: 100%; padding: 0.75rem; border: 2px solid #e5e7eb;
-                        border-radius: 6px; font-size: 14px; box-sizing: border-box; resize: vertical;
-                    ">${escapeHtml(word.example || '')}</textarea>
-                </div>
-                <div>
-                    <label style="display: block; font-weight: 600; margin-bottom: 0.25rem;">Source</label>
-                    <input type="text" id="editSource" value="${escapeHtml(word.source || '')}" style="
-                        width: 100%; padding: 0.75rem; border: 2px solid #e5e7eb;
-                        border-radius: 6px; font-size: 14px; box-sizing: border-box;
-                    ">
-                </div>
-                <div>
-                    <label style="display: block; font-weight: 600; margin-bottom: 0.25rem;">Category</label>
-                    <input type="text" id="editCategory" list="categoryList-edit" placeholder="Type to search or leave empty..." autocomplete="off" value="${escapeHtml(word.category || '')}" style="
-                        width: 100%; padding: 0.75rem; border: 2px solid #e5e7eb;
-                        border-radius: 6px; font-size: 14px; box-sizing: border-box;
-                    ">
-                    <datalist id="categoryList-edit">
-                        ${store.getCategories().map(c => `<option value="${escapeHtml(c)}"></option>`).join('')}
-                    </datalist>
-                </div>
-                <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem;">
-                    <button id="editCancelBtn" style="
-                        padding: 0.5rem 1rem; border: 1px solid #d1d5db;
-                        background: white; color: #6b7280; border-radius: 6px; cursor: pointer;
-                    ">Cancel</button>
-                    <button id="editSaveBtn" style="
-                        padding: 0.5rem 1rem; border: none;
-                        background: #4f46e5; color: white; border-radius: 6px; cursor: pointer;
-                    ">💾 Save Changes</button>
-                </div>
+        <div class="modal" role="dialog" aria-modal="true">
+            <h3>Edit word</h3>
+            <p>Update the details of this word.</p>
+            <div class="form-group">
+                <label for="editWord">Word or phrase</label>
+                <input type="text" id="editWord" value="${escapeHtml(word.word)}">
+            </div>
+            <div class="form-group">
+                <label for="editMeaning">Meaning</label>
+                <textarea id="editMeaning" rows="2">${escapeHtml(word.meaning)}</textarea>
+            </div>
+            <div class="form-group">
+                <label for="editExample">Example sentence</label>
+                <textarea id="editExample" rows="2">${escapeHtml(word.example || '')}</textarea>
+            </div>
+            <div class="form-group">
+                <label for="editSource">Source</label>
+                <input type="text" id="editSource" value="${escapeHtml(word.source || '')}">
+            </div>
+            <div class="form-group">
+                <label for="editCategory">Category</label>
+                <input type="text" id="editCategory" list="categoryList-edit" placeholder="Type to search or leave empty" autocomplete="off" value="${escapeHtml(word.category || '')}">
+                <datalist id="categoryList-edit">
+                    ${store.getCategories().map(c => `<option value="${escapeHtml(c)}"></option>`).join('')}
+                </datalist>
+            </div>
+            <div class="btn-row end">
+                <button id="editCancelBtn" class="btn btn-secondary">Cancel</button>
+                <button id="editSaveBtn" class="btn btn-primary">Save changes</button>
             </div>
         </div>
     `;
@@ -558,7 +506,7 @@ function editWord(id) {
 
         cleanup();
         displayWords(document.getElementById('searchInput').value.toLowerCase());
-        showNotification('Word updated! ✓', 'success');
+        showNotification('Word updated', 'success');
     };
 
     modal.querySelector('#editCancelBtn').onclick = cleanup;
@@ -863,9 +811,9 @@ function displayQuestion() {
 
         const sentence = quiz.getFillSentence(current);
         if (sentence) {
-            questionText.innerHTML = `Fill in the blank:<br><span style="font-weight:400;">"${escapeHtml(sentence).replace('______', '<span class="fill-blank">______</span>')}"</span><br><small style="color:#6b7280;">(meaning: ${escapeHtml(current.meaning)})</small>`;
+            questionText.innerHTML = `Fill in the blank<span class="q-sentence"><br>"${escapeHtml(sentence).replace('______', '<span class="fill-blank">______</span>')}"</span><span class="q-hint">Meaning: ${escapeHtml(current.meaning)}</span>`;
         } else {
-            questionText.innerHTML = `Type the word that means:<br><span style="font-weight:400;">"${escapeHtml(current.meaning)}"</span>`;
+            questionText.innerHTML = `Type the word that means<span class="q-sentence"><br>"${escapeHtml(current.meaning)}"</span>`;
         }
 
         if (isReviewing && past) {
@@ -902,7 +850,7 @@ function displayQuestion() {
             if (!past.correct) rows.push({ text: correctVal, state: 'correct' });
             answerOptions.innerHTML = rows.map(r => `
                 <label class="answer-option ${r.state === 'correct' ? 'review-correct' : 'review-wrong'}">
-                    <span>${r.state === 'correct' ? '✓' : '✗'} ${escapeHtml(r.text)}</span>
+                    <span>${r.state === 'correct' ? 'Correct: ' : 'Your answer: '}${escapeHtml(r.text)}</span>
                 </label>
             `).join('');
         } else {
@@ -955,14 +903,14 @@ function submitAnswer() {
     if (isCorrect) {
         feedback.classList.add('correct');
         feedback.classList.remove('incorrect');
-        feedbackText.innerHTML = `✓ Correct! "${escapeHtml(current.word)}" means "${escapeHtml(current.meaning)}"`;
+        feedbackText.innerHTML = `Correct. "${escapeHtml(current.word)}" means "${escapeHtml(current.meaning)}".`;
     } else {
         feedback.classList.add('incorrect');
         feedback.classList.remove('correct');
         if (current._qType === 'fill') {
-            feedbackText.innerHTML = `✗ Incorrect. The answer is "${escapeHtml(current.word)}" — you wrote "${escapeHtml(answer)}"`;
+            feedbackText.innerHTML = `Not quite. The answer is "${escapeHtml(current.word)}". You wrote "${escapeHtml(answer)}".`;
         } else {
-            feedbackText.innerHTML = `✗ Incorrect. "${escapeHtml(current.word)}" means "${escapeHtml(current.meaning)}", not "${escapeHtml(answer)}"`;
+            feedbackText.innerHTML = `Not quite. "${escapeHtml(current.word)}" means "${escapeHtml(current.meaning)}", not "${escapeHtml(answer)}".`;
         }
     }
 
@@ -1014,15 +962,15 @@ function showResults() {
 
     let message = '';
     if (percentage === 100) {
-        message = '🎉 Perfect! You got them all right!';
+        message = 'Perfect. You got them all right.';
     } else if (percentage >= 80) {
-        message = '🌟 Excellent! You\'re doing great!';
+        message = 'Excellent. You\'re doing great.';
     } else if (percentage >= 60) {
-        message = '👍 Good job! Keep practicing!';
+        message = 'Good job. Keep practicing.';
     } else if (percentage >= 40) {
-        message = '💪 You\'re getting there! Keep going!';
+        message = 'You\'re getting there. Keep going.';
     } else {
-        message = '📚 Keep learning! You\'ll improve with practice!';
+        message = 'Keep learning. You\'ll improve with practice.';
     }
 
     document.getElementById('scoreMessage').textContent = message;
@@ -1070,7 +1018,7 @@ function showMissedReview() {
     const missed = quiz.results.filter(r => r && !r.correct);
 
     if (missed.length === 0) {
-        list.innerHTML = '<p style="color:#10b981; margin:0.5rem 0;">🎉 No mistakes — you got everything right!</p>';
+        list.innerHTML = '<p class="missed-ok">No mistakes. You got everything right.</p>';
         container.classList.remove('hidden');
         return;
     }
@@ -1147,198 +1095,37 @@ function getApiKey() {
     const settingsKey = document.getElementById('apiKey')?.value?.trim();
     if (settingsKey) return settingsKey;
     // Then check localStorage (saved from settings)
-    const stored = localStorage.getItem('vocab_api_key');
+    // (each AI provider has its own key — see apiKeyStorageName in ai-prompts.js)
+    const name = apiKeyStorageName();
+    const stored = localStorage.getItem(name);
     if (stored) return stored;
     // Fallback to sessionStorage
-    return sessionStorage.getItem('vocab_api_key');
+    return sessionStorage.getItem(name);
 }
 
 function setApiKey(apiKey) {
-    localStorage.setItem('vocab_api_key', apiKey);
-    sessionStorage.setItem('vocab_api_key', apiKey);
-}
-
-async function promptForApiKey() {
-    return new Promise((resolve) => {
-        // Create modal
-        const modal = document.createElement('div');
-        modal.style.cssText = `
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        `;
-        
-        modal.innerHTML = `
-            <div style="
-                background: white;
-                padding: 2rem;
-                border-radius: 12px;
-                max-width: 400px;
-                width: 90%;
-                box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-            ">
-                <h3 style="margin-top: 0; color: #4f46e5;">🔑 API Key Required</h3>
-                <p style="color: #6b7280; margin-bottom: 1rem;">To use AI sentence checking, please enter your API key. It will be stored securely for this session only.</p>
-                <input type="password" id="apiKeyInput" placeholder="Enter your API key..." style="
-                    width: 100%;
-                    padding: 0.75rem;
-                    border: 2px solid #e5e7eb;
-                    border-radius: 6px;
-                    margin-bottom: 1rem;
-                    font-size: 14px;
-                    box-sizing: border-box;
-                ">
-                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
-                    <button id="cancelBtn" style="
-                        padding: 0.5rem 1rem;
-                        border: 1px solid #d1d5db;
-                        background: white;
-                        color: #6b7280;
-                        border-radius: 6px;
-                        cursor: pointer;
-                    ">Cancel</button>
-                    <button id="saveBtn" style="
-                        padding: 0.5rem 1rem;
-                        border: none;
-                        background: #4f46e5;
-                        color: white;
-                        border-radius: 6px;
-                        cursor: pointer;
-                    ">Save & Continue</button>
-                </div>
-            </div>
-        `;
-        
-        document.body.appendChild(modal);
-        
-        const input = modal.querySelector('#apiKeyInput');
-        const saveBtn = modal.querySelector('#saveBtn');
-        const cancelBtn = modal.querySelector('#cancelBtn');
-        
-        input.focus();
-        
-        const cleanup = () => {
-            document.body.removeChild(modal);
-        };
-        
-        saveBtn.onclick = () => {
-            const apiKey = input.value.trim();
-            if (apiKey) {
-                setApiKey(apiKey);
-                cleanup();
-                resolve(apiKey);
-            } else {
-                input.style.borderColor = '#ef4444';
-                input.placeholder = 'API key is required';
-            }
-        };
-        
-        cancelBtn.onclick = () => {
-            cleanup();
-            resolve(null);
-        };
-        
-        input.onkeypress = (e) => {
-            if (e.key === 'Enter') {
-                saveBtn.click();
-            }
-        };
-        
-        modal.onclick = (e) => {
-            if (e.target === modal) {
-                cleanup();
-                resolve(null);
-            }
-        };
-    });
+    const name = apiKeyStorageName();
+    localStorage.setItem(name, apiKey);
+    sessionStorage.setItem(name, apiKey);
 }
 
 async function getAIFeedback(sentence, word) {
-    // Get API key from Settings (no hardcoded key — user must provide their own)
-    const apiKey = getApiKey();
-    if (!apiKey) {
-        throw new Error('No API key set. Add your key in Settings → AI to enable AI feedback.');
-    }
-
-    const systemPrompt = `You are an expert English language tutor helping an intermediate (B1-B2) learner improve their writing. Your goal is to provide constructive, encouraging feedback that helps them write more naturally and accurately.
-
-Guidelines:
-- Focus on the most important improvements (don't overwhelm with minor issues)
-- Explain WHY changes improve the sentence
-- Provide alternative phrasings when helpful
-- Maintain an encouraging, supportive tone
-- Consider both grammar and naturalness`;
-
-    const userPrompt = `Target word: "${word.word}"
-Word meaning: "${word.meaning}"
-Student's sentence: "${sentence}"
-
-Please analyze this sentence and provide feedback in this JSON format:
-{
-    "grammar": "Brief grammar assessment (✓ if correct, or explain the issues)",
-    "corrected_sentence": "Corrected version if there are errors, or repeat the original if correct",
-    "naturalness": number from 1-5 (how natural/fluent the sentence sounds),
-    "naturalness_feedback": "Brief explanation of the naturalness score",
-    "wordUsage": "Assessment of how well they used the target word",
-    "suggestions": "Specific suggestions to improve the sentence",
-    "alternative": "A better/more natural way to write a similar sentence using the target word",
-    "additional_example": "One more example sentence using the target word in a different context",
-    "issues": ["list", "of", "specific", "problems"] (empty array if no issues),
-    "overall_feedback": "Brief encouraging summary (1-2 sentences)"
-}
-
-Be encouraging but honest. Focus on helping them improve. Keep feedback concise but helpful.
-IMPORTANT: Return ONLY valid JSON, no markdown formatting.`;
-
-    const response = await fetch('https://carmella-overviolent-unsomberly.ngrok-free.dev/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`,
-            'ngrok-skip-browser-warning': 'true',
-            'User-Agent': 'VocabTrainer/1.0'
-        },
-        body: JSON.stringify({
-            model: 'claude-sonnet-4',
-            messages: [
-                { role: 'system', content: systemPrompt },
-                { role: 'user', content: userPrompt }
-            ],
-            temperature: 0.7,
-            max_tokens: 600
-        })
+    // Prompt comes from Settings → AI Prompts (Supabase), output format is locked in ai-prompts.js
+    const messages = buildPromptMessages('sentence_practice', {
+        word: word.word,
+        meaning: word.meaning,
+        sentence,
+    });
+    const { raw: aiResponse, json } = await callAI(messages, {
+        maxTokens: PROMPT_DEFS.sentence_practice.maxTokens,
     });
 
-    if (!response.ok) {
-        const errorText = await response.text();
-        console.error('API Error:', response.status, errorText);
-        if (response.status === 401) {
-            throw new Error('Invalid API key. Please check your key in Settings.');
-        } else if (response.status === 502 || response.status === 503) {
-            throw new Error('AI server is offline. The ngrok tunnel may not be running.');
-        }
-        throw new Error(`API call failed: ${response.status} - ${errorText}`);
-    }
-
-    const data = await response.json();
-    const aiResponse = data.choices[0].message.content;
-    
-    // Try to parse JSON response (strip markdown code fences if present)
-    try {
-        const cleaned = aiResponse.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
-        const feedback = JSON.parse(cleaned);
-        return feedback;
-    } catch (parseError) {
+    if (json) {
+        return json;
+    } else {
         // If JSON parsing fails, create structured feedback from text
         return {
-            grammar: "✓ Analysis completed",
+            grammar: "Analysis completed",
             naturalness: 3,
             naturalness_feedback: "See details below",
             wordUsage: "Word usage analyzed",
@@ -1360,29 +1147,21 @@ async function checkSentence() {
     // Show loading state
     const checkBtn = document.getElementById('checkSentence');
     const originalText = checkBtn.textContent;
-    checkBtn.textContent = '🔄 Checking with AI...';
+    checkBtn.textContent = 'Checking with AI...';
     checkBtn.disabled = true;
 
     try {
         const feedback = await getAIFeedback(sentence, currentWritingWord);
         displaySentenceFeedback(feedback);
-        showNotification('AI feedback received! ✨', 'success');
+        showNotification('AI feedback received', 'success');
     } catch (error) {
         console.error('AI check failed:', error);
         
-        if (error.message.includes('API key')) {
-            showNotification(error.message, 'error');
-        } else if (error.message.includes('offline') || error.message.includes('tunnel')) {
-            showNotification('AI server offline — check that ngrok is running', 'error');
-        } else if (error.message.includes('Failed to fetch')) {
-            showNotification('Cannot reach AI server — is ngrok tunnel active?', 'error');
-        } else {
-            showNotification(`AI error: ${error.message}`, 'error');
-        }
+        showNotification(describeAIError(error), 'error');
         
         // Show fallback feedback with clear message that AI was unavailable
         const feedback = generateMockFeedback(sentence, currentWritingWord);
-        feedback.overall_feedback = '⚠️ AI is currently unavailable. This is basic offline feedback only.';
+        feedback.overall_feedback = 'AI is currently unavailable. This is basic offline feedback only.';
         displaySentenceFeedback(feedback);
     } finally {
         checkBtn.textContent = originalText;
@@ -1396,7 +1175,7 @@ function generateMockFeedback(sentence, word) {
     const endsWithPunctuation = /[.!?]$/.test(sentence);
 
     return {
-        grammar: '✓ Grammar looks good!',
+        grammar: 'Grammar looks good.',
         naturalness: hasWord ? 5 : 3,
         alternative: `"It was ${word.word} to see such a perfect example."`,
         example: `Another way to use "${word.word}": ${word.example}`,
@@ -1406,65 +1185,56 @@ function generateMockFeedback(sentence, word) {
 
 function displaySentenceFeedback(feedback) {
     const feedbackContent = document.getElementById('feedbackContent');
-    
-    // Build issues display
-    let issuesHtml = '';
-    if (feedback.issues && feedback.issues.length > 0) {
-        issuesHtml = `
-            <div class="feedback-item" style="border-left: 3px solid #ef4444; padding-left: 0.75rem; margin-bottom: 0.75rem;">
-                <strong>⚠️ Issues to fix:</strong>
-                <ul style="margin: 0.25rem 0 0 1rem; padding: 0;">${feedback.issues.map(issue => `<li>${issue}</li>`).join('')}</ul>
+    const original = document.getElementById('userSentence').value.trim();
+    const corrected = String(feedback.corrected_sentence || '').trim();
+
+    const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+    const changed = corrected && norm(corrected) !== norm(original);
+
+    const section = (label, body) => `
+        <div>
+            <div class="eyebrow">${label}</div>
+            ${body}
+        </div>`;
+
+    const issues = Array.isArray(feedback.issues) ? feedback.issues.filter(Boolean) : [];
+    const naturalness = Number(feedback.naturalness);
+
+    const parts = [];
+
+    parts.push(`
+        <div class="fb">
+            <div class="panel panel-said">
+                <div class="eyebrow">Your sentence</div>
+                <p class="panel-text">${esc(original)}</p>
             </div>
-        `;
+            ${changed ? `
+            <div class="panel panel-fixed">
+                <div class="eyebrow">Corrected</div>
+                <p class="panel-text">${renderWordDiff(original, corrected)}</p>
+                <div class="legend"><span><del>removed</del></span><span><ins>added</ins></span></div>
+            </div>` : ''}
+        </div>`);
+
+    if (feedback.grammar) parts.push(section('Grammar', `<p>${esc(feedback.grammar)}</p>`));
+
+    if (Number.isFinite(naturalness) && naturalness > 0) {
+        parts.push(section('Naturalness', `
+            <p><span class="score">${esc(naturalness)}<small>/5</small></span>
+            ${feedback.naturalness_feedback ? ` &nbsp;${esc(feedback.naturalness_feedback)}` : ''}</p>`));
     }
 
-    // Corrected sentence (if different from original)
-    let correctedHtml = '';
-    if (feedback.corrected_sentence && !feedback.corrected_sentence.toLowerCase().includes('correct')) {
-        correctedHtml = `
-            <div class="feedback-item" style="border-left: 3px solid #f59e0b; padding-left: 0.75rem; margin-bottom: 0.75rem;">
-                <strong>✏️ Corrected:</strong> "${feedback.corrected_sentence}"
-            </div>
-        `;
+    if (feedback.wordUsage) parts.push(section('Word usage', `<p>${esc(feedback.wordUsage)}</p>`));
+    if (feedback.suggestions) parts.push(section('Suggestions', `<p>${esc(feedback.suggestions)}</p>`));
+    if (issues.length) parts.push(section('Issues to fix', `<ul class="issue-list">${issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`));
+    if (feedback.alternative) parts.push(section('Alternative', `<div class="panel panel-plain"><p class="panel-text">${esc(feedback.alternative)}</p></div>`));
+    if (feedback.additional_example) parts.push(section('Another example', `<div class="panel panel-plain"><p class="panel-text">${esc(feedback.additional_example)}</p></div>`));
+
+    if (feedback.overall_feedback) {
+        parts.push(`<div class="verdict">${ICON.chat}<div>${esc(feedback.overall_feedback)}</div></div>`);
     }
 
-    feedbackContent.innerHTML = `
-        <div class="feedback-item" style="border-left: 3px solid #10b981; padding-left: 0.75rem; margin-bottom: 0.75rem;">
-            <strong>Grammar:</strong> ${feedback.grammar || 'N/A'}
-        </div>
-        ${correctedHtml}
-        <div class="feedback-item" style="border-left: 3px solid #3b82f6; padding-left: 0.75rem; margin-bottom: 0.75rem;">
-            <strong>Naturalness:</strong> ${feedback.naturalness || '?'}/5
-            ${feedback.naturalness_feedback ? `<br><small style="color: #6b7280;">${feedback.naturalness_feedback}</small>` : ''}
-        </div>
-        ${feedback.wordUsage ? `
-            <div class="feedback-item" style="border-left: 3px solid #8b5cf6; padding-left: 0.75rem; margin-bottom: 0.75rem;">
-                <strong>Word Usage:</strong> ${feedback.wordUsage}
-            </div>
-        ` : ''}
-        ${feedback.suggestions ? `
-            <div class="feedback-item" style="border-left: 3px solid #f59e0b; padding-left: 0.75rem; margin-bottom: 0.75rem;">
-                <strong>💡 Suggestions:</strong> ${feedback.suggestions}
-            </div>
-        ` : ''}
-        ${issuesHtml}
-        ${feedback.alternative ? `
-            <div class="feedback-item" style="border-left: 3px solid #6366f1; padding-left: 0.75rem; margin-bottom: 0.75rem;">
-                <strong>Alternative:</strong> "${feedback.alternative}"
-            </div>
-        ` : ''}
-        ${feedback.additional_example ? `
-            <div class="feedback-item" style="border-left: 3px solid #14b8a6; padding-left: 0.75rem; margin-bottom: 0.75rem;">
-                <strong>📝 Another example:</strong> "${feedback.additional_example}"
-            </div>
-        ` : ''}
-        ${feedback.overall_feedback ? `
-            <div class="feedback-item" style="border-left: 3px solid #10b981; padding-left: 0.75rem; margin-bottom: 0.75rem; background: #f0fdf4; padding: 0.5rem 0.75rem; border-radius: 4px;">
-                <strong>${feedback.overall_feedback}</strong>
-            </div>
-        ` : ''}
-    `;
-
+    feedbackContent.innerHTML = `<div class="fb-stack">${parts.join('')}</div>`;
     document.getElementById('sentenceFeedback').classList.remove('hidden');
 }
 
@@ -1617,7 +1387,7 @@ function initSettings() {
                 await auth.updatePassword(newPw);
                 document.getElementById('newPassword').value = '';
                 document.getElementById('confirmPassword').value = '';
-                showNotification('Password changed successfully! ✓', 'success');
+                showNotification('Password changed', 'success');
             } catch (err) {
                 showNotification(err.message || 'Failed to change password', 'error');
             } finally {
@@ -1637,7 +1407,7 @@ function initSettings() {
     // Save API key to localStorage when changed
     const apiKeyInput = document.getElementById('apiKey');
     // Load saved API key
-    const savedKey = localStorage.getItem('vocab_api_key');
+    const savedKey = localStorage.getItem(apiKeyStorageName());
     if (savedKey) {
         apiKeyInput.value = savedKey;
     }
@@ -1677,15 +1447,13 @@ function renderCategoryList() {
     const categories = store.getCategories();
     const container = document.getElementById('categoryList');
     if (categories.length === 0) {
-        container.innerHTML = '<p style="color: #9ca3af; font-size: 0.9rem;">No categories yet.</p>';
+        container.innerHTML = '<p class="hint">No categories yet.</p>';
         return;
     }
     container.innerHTML = categories.map(cat => `
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem; background: #f9fafb; border-radius: 6px; margin-bottom: 0.5rem;">
-            <span style="font-size: 0.95rem;">📁 ${escapeHtml(cat)}</span>
-            <button type="button" onclick="removeCategoryItem('${escapeHtml(cat)}')" style="
-                background: none; border: none; color: #ef4444; cursor: pointer; font-size: 1.1rem; padding: 0.25rem;
-            ">✕</button>
+        <div class="cat-item">
+            <span>${escapeHtml(cat)}</span>
+            <button type="button" class="icon-btn danger" title="Remove category" aria-label="Remove ${escapeHtml(cat)}" onclick="removeCategoryItem('${escapeHtml(cat)}')">${ICON.close}</button>
         </div>
     `).join('');
 }
@@ -1813,32 +1581,14 @@ async function clearAllData() {
 // =====================================================
 function showNotification(message, type = 'info') {
     const notification = document.createElement('div');
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        padding: 1rem 1.5rem;
-        border-radius: 8px;
-        color: white;
-        z-index: 1000;
-        animation: slideIn 0.3s ease;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    `;
-
-    if (type === 'success') {
-        notification.style.background = '#10b981';
-    } else if (type === 'error') {
-        notification.style.background = '#ef4444';
-    } else {
-        notification.style.background = '#4f46e5';
-    }
-
+    notification.className = `toast ${type}`;
+    notification.setAttribute('role', 'status');
     notification.textContent = message;
     document.body.appendChild(notification);
 
     setTimeout(() => {
-        notification.style.animation = 'slideOut 0.3s ease';
-        setTimeout(() => notification.remove(), 300);
+        notification.classList.add('leaving');
+        setTimeout(() => notification.remove(), 200);
     }, 3000);
 }
 
@@ -1955,6 +1705,8 @@ async function startApp() {
     } catch (err) {
         // load() already notified the user; continue so UI still renders
     }
+    // AI prompts load separately: a missing ai_prompts table must not break the app
+    await promptStore.load();
 
     if (!appInitialized) {
         initTabNavigation();
@@ -1962,7 +1714,9 @@ async function startApp() {
         initWordList();
         initQuiz();
         initWritingPractice();
+        initSpeakPractice();
         initSettings();
+        initPromptSettings();
         appInitialized = true;
     }
     populateCategoryDropdowns();
